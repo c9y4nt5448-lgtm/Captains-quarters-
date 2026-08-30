@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3b2a19">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Captain's Quarters</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17120d;color:#302517;font-family:Georgia,serif}
+.app{max-width:1050px;margin:auto;background:#ead5a7;min-height:100vh}
+header{padding:18px;text-align:center;background:linear-gradient(#f3dfb5,#d8b979);border-bottom:4px double #604329}
+h1{margin:0;letter-spacing:2px;font-size:30px}.sub{font-style:italic}
+nav{display:flex;gap:6px;padding:8px;background:#4b3420;position:sticky;top:0;z-index:1000}
+nav button,.btn{border:1px solid #c39a55;background:#e7cd98;color:#302517;padding:10px 12px;border-radius:7px;font:bold 14px Georgia}
+nav button{flex:1}.page{padding:12px}.hidden{display:none}
+.card{background:#f1dfb8;border:2px solid #765331;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:inset 0 0 22px #b28d5044}
+#map{height:55vh;min-height:390px;border:3px solid #684a2d;border-radius:8px;overflow:hidden;filter:sepia(.22)}
+.row{display:flex;gap:9px;flex-wrap:wrap}.stat{flex:1;min-width:130px;background:#dec493;border:1px solid #765331;border-radius:7px;padding:10px}
+.stat b{font-size:12px}.big{font-size:22px}.muted{opacity:.75;font-size:13px}
+input,textarea,select{width:100%;padding:10px;border:1px solid #765331;border-radius:6px;background:#f7e7c2;font:15px Georgia}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.knot{padding:12px 0;border-top:1px solid #98764a}.knot:first-child{border-top:0}
+.knot svg{width:100%;max-width:320px;height:120px;background:#ead1a0;border:1px solid #8a673c;border-radius:6px}
+.compass{width:190px;height:190px;border:8px solid #6d4c2d;border-radius:50%;margin:12px auto;position:relative;background:#ead5a7}
+.needle{position:absolute;left:50%;top:12%;width:5px;height:76%;transform-origin:50% 50%;background:#8f3026;transform:translateX(-50%) rotate(0deg);border-radius:4px}
+.compass .n,.compass .e,.compass .s,.compass .w{position:absolute;font-weight:bold}.n{top:3px;left:47%}.s{bottom:3px;left:47%}.e{right:5px;top:47%}.w{left:5px;top:47%}
+#routeList{white-space:pre-wrap}.leaflet-control-attribution{font-size:9px}
+@media(max-width:600px){.two{grid-template-columns:1fr}#map{height:52vh;min-height:350px}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>⚓ CAPTAIN'S QUARTERS</h1><div class="sub">Your pocket nautical logbook & navigator</div></header>
+<nav>
+<button onclick="tab('chart')">🗺 Chart</button><button onclick="tab('compass')">🧭 Compass</button>
+<button onclick="tab('knots')">🪢 Knots</button><button onclick="tab('log')">📜 Log</button>
+</nav>
+
+<main>
+<section id="chart" class="page">
+<div class="card">
+<h2>World Chart</h2>
+<div id="map"></div>
+<br>
+<button class="btn" onclick="locate()">📍 Find & track me</button>
+<button class="btn" onclick="stopTrack()">■ Stop</button>
+<button class="btn" onclick="addWaypoint()">⚓ Add waypoint</button>
+<button class="btn" onclick="clearRoute()">Clear route</button>
+<p id="status" class="muted">Ready to navigate.</p>
+<div class="row">
+<div class="stat"><b>LATITUDE</b><div class="big" id="lat">—</div></div>
+<div class="stat"><b>LONGITUDE</b><div class="big" id="lon">—</div></div>
+<div class="stat"><b>ACCURACY</b><div class="big" id="acc">—</div></div>
+</div>
+</div>
+<div class="card"><h3>Voyage route</h3><div id="routeList">No waypoints yet.</div></div>
+</section>
+
+<section id="compass" class="page hidden">
+<div class="card"><h2>🧭 Ship's Compass</h2>
+<div class="compass"><span class="n">N</span><span class="e">E</span><span class="s">S</span><span class="w">W</span><div class="needle" id="needle"></div></div>
+<p style="text-align:center">Heading: <b id="heading">—</b></p>
+<p class="muted">On phones that provide orientation data, the compass can show your device heading. Browser permissions may be required.</p>
+<button class="btn" onclick="enableCompass()">Enable compass</button>
+</div>
+</section>
+
+<section id="knots" class="page hidden">
+<div class="card"><h2>🪢 Knot Locker</h2>
+<div class="knot"><h3>Bowline</h3><p>Forms a fixed loop. Learn the sequence slowly with practice rope and have an experienced sailor check your work before relying on it.</p>
+<svg viewBox="0 0 320 120"><path d="M35 82 C80 35 120 35 145 70 C170 105 215 92 275 35" fill="none" stroke="#6b4428" stroke-width="9" stroke-linecap="round"/><circle cx="145" cy="70" r="25" fill="none" stroke="#9a6a3c" stroke-width="7"/></svg></div>
+<div class="knot"><h3>Clove Hitch</h3><p>A quick hitch for temporarily attaching a line to a post or rail. Learn when it can slip and when another knot is appropriate.</p></div>
+<div class="knot"><h3>Reef Knot</h3><p>For joining similar-sized ends in light-duty situations. It is not a general-purpose safety knot.</p></div>
+<div class="knot"><h3>Figure-Eight</h3><p>A useful stopper knot that can help prevent a line from running through a fitting.</p></div>
+</div>
+<div class="card"><b>Captain's rule:</b> This section is educational. Real sailing should be learned with an experienced adult/instructor, proper equipment, weather awareness and local boating rules.</div>
+</section>
+
+<section id="log" class="page hidden">
+<div class="card"><h2>📜 Captain's Log</h2>
+<div class="two"><div><label>Date</label><input id="logDate" type="date"></div><div><label>Voyage title</label><input id="logTitle" placeholder="My first voyage"></div></div><br>
+<textarea id="notes" rows="12" placeholder="Weather, observations, landmarks, lessons learned..."></textarea><br><br>
+<button class="btn" onclick="saveLog()">Save log</button> <span id="saved"></span>
+</div>
+<div class="card"><h3>Navigation notes</h3><p>Always treat electronic position data as an aid rather than your only means of navigation.</p></div>
+</section>
+</main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let map, marker, accuracyCircle, watchId=null, route=[], routeLine, compassEnabled=false;
+const $=id=>document.getElementById(id);
+function tab(id){['chart','compass','knots','log'].forEach(x=>$(x).classList.toggle('hidden',x!==id)); if(id==='chart'&&map)setTimeout(()=>map.invalidateSize(),100)}
+function init(){
+ map=L.map('map',{worldCopyJump:true}).setView([0,0],2);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+ map.on('click',e=>addPoint(e.latlng,'Manual waypoint'));
+ const d=new Date(); $('logDate').value=d.toISOString().slice(0,10);
+ loadLog();
+}
+function locate(){
+ if(!navigator.geolocation){$('status').textContent='This browser does not support location.';return}
+ $('status').textContent='Requesting GPS permission…';
+ watchId=navigator.geolocation.watchPosition(p=>{
+  const c=p.coords, ll=[c.latitude,c.longitude];
+  $('lat').textContent=c.latitude.toFixed(5);$('lon').textContent=c.longitude.toFixed(5);$('acc').textContent=Math.round(c.accuracy)+' m';
+  if(!marker) marker=L.marker(ll).addTo(map).bindPopup('Your current position');
+  else marker.setLatLng(ll);
+  if(!accuracyCircle) accuracyCircle=L.circle(ll,{radius:c.accuracy}).addTo(map); else accuracyCircle.setLatLng(ll).setRadius(c.accuracy);
+  map.setView(ll,Math.max(map.getZoom(),8)); $('status').textContent='● Live position tracking';
+ },e=>$('status').textContent='Location error: '+e.message,{enableHighAccuracy:true,maximumAge:3000,timeout:15000});
+}
+function stopTrack(){if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;$('status').textContent='Tracking stopped.'}
+function addWaypoint(){if(marker)addPoint(marker.getLatLng(),'Current position');else $('status').textContent='Find your position first, or tap the chart.'}
+function addPoint(ll,label){route.push({lat:ll.lat,lon:ll.lng,label});L.marker(ll).addTo(map).bindPopup(label).openPopup();if(route.length>1){if(routeLine)map.removeLayer(routeLine);routeLine=L.polyline(route.map(x=>[x.lat,x.lon]),{dashArray:'8 8'}).addTo(map)}renderRoute()}
+function renderRoute(){$('routeList').textContent=route.length?route.map((p,i)=>`${i+1}. ${p.label}: ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`).join('\\n'):'No waypoints yet.'}
+function clearRoute(){route=[];if(routeLine)map.removeLayer(routeLine);routeLine=null;renderRoute()}
+async function enableCompass(){
+ if(typeof DeviceOrientationEvent==='undefined'){$('heading').textContent='Unavailable';return}
+ if(typeof DeviceOrientationEvent.requestPermission==='function'){try{let r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')return}catch(e){return}}
+ window.addEventListener('deviceorientationabsolute',orientation,true);
+ window.addEventListener('deviceorientation',orientation,true); compassEnabled=true; $('heading').textContent='Listening…'
+}
+function orientation(e){let h=e.webkitCompassHeading??(e.alpha!=null?360-e.alpha:null);if(h==null)return;$('heading').textContent=Math.round(h)+'° '+dir(h);$('needle').style.transform=`translateX(-50%) rotate(${h}deg)`}
+function dir(h){return ['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8]}
+function saveLog(){localStorage.setItem('cqlog',JSON.stringify({date:$('logDate').value,title:$('logTitle').value,notes:$('notes').value}));$('saved').textContent=' Saved ✓'}
+function loadLog(){try{let x=JSON.parse(localStorage.getItem('cqlog')||'null');if(x){$('logDate').value=x.date||$('logDate').value;$('logTitle').value=x.title||'';$('notes').value=x.notes||''}}catch(e){}}
+init();
+</script>
+</body></html>

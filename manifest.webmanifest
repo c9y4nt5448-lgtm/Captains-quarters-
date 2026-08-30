@@ -1,0 +1,9 @@
+{
+  "name": "Captain's Quarters",
+  "short_name": "Captain's Quarters",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ead5a7",
+  "theme_color": "#3b2a19",
+  "icons": []
+}
